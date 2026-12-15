@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hyperplane functions on Tₙ</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#193448;--soft:#52697a;--teal:#00796d;--fire:#b6441d;--rule:#d9e2e4;--pale:#eef6f4;--paper:#fff;--math:Georgia,'Times New Roman','Liberation Serif',serif}
+body{margin:0;background:#f4f6f5;color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+main{max-width:1380px;margin:auto;padding:clamp(10px,2vw,28px)}
+header,.line,.row,.tools,.legend,.actions{display:flex;align-items:center;gap:8px}
+header,.line{justify-content:space-between;flex-wrap:wrap}
+header{margin:0 0 15px}
+h1,h2,p{margin:0}
+h1,h2,.math{font-family:var(--math);font-weight:400}
+h1{font-size:clamp(25px,3vw,38px);letter-spacing:-.03em}h2{font-size:23px}
+sub,sup{line-height:0}
+small,.note,.legend{color:var(--soft);font-size:12px}
+button,input{font:inherit;color:inherit;cursor:pointer;accent-color:var(--teal)}
+button,input{background:white;border:1px solid #cad7da;border-radius:7px;min-height:34px;padding:4px 10px}
+button:hover,input:hover{border-color:var(--teal);color:var(--teal);background:var(--pale)}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #36ada3;outline-offset:1px}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+#panel{display:grid;grid-template-columns:minmax(0,1fr) 310px}
+#viewer{min-width:0;display:flex;flex-direction:column;background:linear-gradient(145deg,#f6fafb,#fefdf8)}
+#viewer:fullscreen{height:100vh;width:100vw}
+.legend{padding:14px 16px 0;gap:16px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:18px;height:3px;border-radius:3px;display:inline-block}
+#space{position:relative;flex:1;min-height:clamp(385px,33vw,510px)}
+#scene{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+#tip{position:absolute;pointer-events:none;color:white;background:#193448f5;font-size:12px;padding:7px 10px;border-radius:6px}
+.tools{padding:0 14px 12px;justify-content:center;flex-wrap:wrap;font-size:12px;gap:5px}
+.tools button{min-height:32px;padding:3px 9px}
+#hint{text-align:center;padding:0 10px 10px}
+aside{border-left:1px solid var(--rule);padding:18px;display:grid;gap:14px;align-content:start}
+label,.caps{font-size:11px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
+.group{display:grid;gap:6px}
+button:disabled{opacity:.42;cursor:default}aside,aside>*,#mulbox,#closure,#pair{min-width:0}#closure,#relation{overflow-wrap:anywhere}input{min-width:0;width:100%;font:18px var(--math);text-align:center;cursor:text;font-variant-numeric:tabular-nums;appearance:textfield}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none;margin:0}
+input[aria-invalid=true]{border-color:var(--fire);background:#fff5ee}
+#selection{gap:12px}
+.step{display:grid;grid-template-columns:38px 1fr 38px;gap:5px}
+.step button{font:20px system-ui;padding:0;min-height:36px}
+#mulbox{background:var(--pale);border-radius:10px;padding:10px 12px;display:grid;gap:5px}
+#delta{font-size:24px;line-height:1.45;color:var(--teal)}
+#mulbox button{color:var(--teal);border-color:#a1c7c1;font-weight:550}
+#map{font:17px var(--math)}
+#relation{line-height:1.45;min-height:1.5em}
+#pair{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:8px;font:22px var(--math)}
+#error{color:#ac3412;font-size:13px}
+#order{font-variant-numeric:tabular-nums}
+#pager{margin-left:auto;font-size:12px}
+#pager button{min-height:29px}
+#values{overflow-x:auto}
+#dual>div{min-width:0;overflow-x:auto}
+#mainTitle{line-height:1.25}
+#counter{font-variant-numeric:tabular-nums}
+#focus{font-size:13px;background:#f0f6f6;padding:6px 11px;border-radius:6px;color:#315166}
+#detpick button{font-size:13px}
+#toolbar{gap:5px}
+#summary{display:flex;align-items:baseline;justify-content:center;gap:clamp(12px,2vw,32px);padding:14px 12px;background:#fff;border-bottom:1px solid var(--rule);font-size:clamp(18px,1.8vw,23px);line-height:1.35}
+#closure{flex:0 1 auto;min-width:0}
+#divisor{flex:0 1 auto;min-width:0;border-left:1px solid #ccdada;padding-left:clamp(12px,2vw,32px);color:var(--teal)}
+#summary .term,#summary .prefix{white-space:nowrap}
+#summary sub{font-size:.72em}
+#walk{padding-top:12px;border-top:1px solid var(--rule)}
+#pair span{white-space:nowrap}
+#delta{white-space:nowrap}#relation sub{font-size:.85em}
+section.card{margin-top:14px;padding:15px 19px}
+#values{display:grid;margin:12px 0;gap:3px}
+#values button,#values .keys{display:grid;grid-template-rows:repeat(2,26px);padding:3px 0;align-items:center;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+#values button{border:1px solid transparent;background:#f4f7f8}
+#values button b{font-weight:600;font-size:12px}
+#values button span:last-child{color:var(--teal);font-weight:550}
+#values button.chip{background:#fff2ea}
+#values button.chip span,#values button.chip b{color:var(--fire)}
+#values button.active{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
+.keys{font:italic 17px var(--math)!important}
+#details{color:var(--soft);min-height:21px;font-size:13px}
+#detSection{margin-top:14px}
+#detSection>summary{cursor:pointer;padding:15px 19px;display:flex;align-items:center;gap:14px;background:#fff}
+#detSection>summary::-webkit-details-marker{display:none}
+#detSection>summary:before{content:'+';font:23px var(--math);color:var(--teal)}
+#detSection[open]>summary:before{content:'−'}
+#detSection>summary:hover{background:#f2faf8}
+#detSection>summary .math{font-size:22px;line-height:1.25}
+#detSection>summary small{margin-left:auto}
+#discussion{border-top:1px solid var(--rule);padding:17px 20px}
+#discussion p{max-width:88ch}
+#detControls{margin:15px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#triple{display:flex;align-items:center;gap:6px;font:21px var(--math)}
+#triple input{width:clamp(52px,6vw,80px);padding:3px 1px}
+#status{color:var(--teal);font-weight:600}
+#status.bad{color:var(--fire)}
+#detpick{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+#verdict div.math{font-size:21px;line-height:1.4}
+#dual{align-items:start}
+#scores{font-size:12px;color:var(--soft);margin-top:6px}
+#dual>div{min-width:0;overflow-x:auto}
+#dual{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;margin:15px 0 5px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:4px;text-align:center;border-bottom:1px solid var(--rule)}
+th{font-size:12px;color:var(--soft)}
+td button{font:15px var(--math);padding:2px 4px;min-height:26px;border-color:transparent;color:#075976}
+td.win{background:#dff3ea;font-weight:650;color:#006356}
+.outcome{margin-top:7px;color:var(--soft);font-size:13px}
+#verdict{background:var(--pale);padding:13px 16px;border-radius:9px;align-self:start;font-size:13px}
+#verdict .math{font-size:20px;margin:5px 0}
+#detpick{font-size:13px}
+footer{font-size:12px;line-height:1.55;color:var(--soft);padding:12px 4px}
+[hidden]{display:none!important}
+@media(max-width:930px){#panel{grid-template-columns:minmax(0,1fr) 280px}aside{padding:12px}.legend{gap:9px}#dual{grid-template-columns:1fr 1fr}#values{gap:3px}#values button{font-size:12px}}
+@media(max-width:740px){
+#panel{display:flex;flex-direction:column}aside{display:contents}
+#selection,#choice{padding:10px 12px 0;order:-1}#selection{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px;align-items:center}#selection .step{grid-template-columns:30px 1fr 30px;gap:3px}#mulbox{padding:6px 8px}#relation{grid-column:1/-1}#map{font-size:15px}#selection .caps{font-size:10px}#delta{font-size:20px}#choice{padding-bottom:12px}#pair{gap:6px;font-size:21px}#pair input{padding:3px 1px}
+#summary{gap:10px;padding:10px 6px;font-size:clamp(14px,4.2vw,19px)}
+#divisor{padding-left:10px}#walk{margin:0 14px 12px}
+#space{min-height:clamp(310px,74vw,450px)}.legend{font-size:11px;justify-content:center;padding:10px 0}
+.tools{gap:4px;padding:4px}.tools button{padding:3px 7px}
+#hint{font-size:11px;padding-top:4px}
+section.card{padding:12px}#values{gap:2px}
+#values button{font-size:clamp(10px,2.7vw,14px)}#values button,#values .keys{grid-template-rows:repeat(2,22px)}
+header{margin:0 3px 10px}.actions button{min-height:30px;font-size:12px}
+#detSection>summary{padding:13px;gap:10px}#detSection>summary small{display:none}#discussion{padding:13px}#detpick{margin-left:0}#triple{gap:4px}#detControls{gap:9px}#profile{height:85px}
+}
+
+@media(max-width:580px){#dual{grid-template-columns:1fr;gap:15px}.legend i{width:12px}#detpick{display:flex;flex-wrap:wrap}#detpick button{padding:3px 6px;font-size:12px}}
+#intro{max-width:116ch;margin:0 0 18px;padding-left:14px;border-left:3px solid #78b9ae;line-height:1.6;color:#374f60}
+#intro strong{font-weight:600;color:var(--ink)}
+#intro .math{font-size:1.1em;white-space:nowrap;color:var(--ink)}
+@media(max-width:740px){#intro{font-size:13px;margin:0 3px 14px;padding-left:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="mainTitle">Hyperplane functions on <i>T</i><sub id="order">15</sub></h1>
+<div class="actions"><button id="csv">Export rows ↓</button><button id="png">Save view ↓</button></div></header>
+<p id="intro">Each <strong>marked graph</strong> determines a valuation on <span class="math"><i>T</i><sub><i>n</i></sub></span>. Vary the multiplier <i>x</i> to explore different valuations.
+Let <span class="math"><i>Q</i><sub><i>e</i></sub></span> denote the endpoint at infinity of the ray labeled <i>e</i>. On a fixed graph, each divisor <span class="math">[<i>Q</i><sub><i>a</i></sub>] + [<i>Q</i><sub><i>b</i></sub>] + [<i>Q</i><sub>−<i>a</i>−<i>b</i></sub>] ∼ 3[<i>O</i>]</span> with <span class="math"><i>a</i> ≠ <i>b</i></span> determines a <strong>hyperplane</strong> <span class="math"><i>H</i> = ⟨<i>a</i>, <i>b</i>⟩</span>.
+The endpoint heights of <span class="math"><i>h</i><sub><i>H</i></sub></span> form one row of <i>A</i>. To recover the valuation of a basis <i>B</i>, we use the <strong>tropical volume</strong> of the three columns of <i>A</i> indexed by <i>B</i>.</p>
+<div id="panel" class="card">
+<div id="viewer">
+<div id="summary" class="math" aria-live="polite">
+ <div id="closure"></div>
+ <div id="divisor"></div>
+</div>
+<div class="legend"><span><i style="background:#8092a3"></i>Metric graph</span><span><i style="background:#00796d"></i>Height h<sub>H</sub></span><span><i style="background:#c44b1d"></i>Rays to −∞</span></div>
+<div id="space"><canvas id="scene" tabindex="0" aria-label="Three-dimensional graph. Rotate with arrows, pan with Shift and arrows, zoom with plus and minus, reset with Home."></canvas><div id="tip" hidden></div></div>
+<div class="tools"><button id="home">Reset</button><button id="topview">Top</button><button id="side">Side</button>
+<button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button>
+<button id="level" aria-pressed="false">h = 0</button><button id="labels" aria-pressed="true">Labels</button><button id="expand" aria-label="Toggle fullscreen">Full screen</button></div>
+<div class="note" id="hint">Drag to orbit · Shift-drag or use two fingers to pan · Scroll or pinch to zoom</div>
+</div>
+<aside>
+<div class="group" id="selection">
+ <div class="group">
+  <div class="line"><label for="n">Order n</label><small id="count"></small></div>
+  <div class="step"><button id="nDown" aria-label="Decrease n">−</button><input id="n" type="number" min="4" max="10000" step="1" inputmode="numeric" value="15" aria-describedby="error"><button id="nUp" aria-label="Increase n">+</button></div>
+ </div>
+ <div id="mulbox">
+  <div class="line"><label for="k">Multiplier x</label><span class="math" id="delta"></span></div>
+  <div class="step"><button id="prev" aria-label="Previous Delta" title="Previous multiplier">←</button><input type="number" min="1" id="k" inputmode="numeric" value="5" aria-describedby="error"><button id="next" aria-label="Next Delta" title="Next multiplier">→</button></div>
+  <div class="line"><span id="map"></span><small id="fiber"></small></div>
+ </div>
+ <div class="note" id="relation"></div>
+</div>
+<div class="group" id="choice">
+ <div class="line"><span class="caps">Hyperplane generators</span><small id="counter"></small></div>
+ <div id="pair"><span><i>H</i> = ⟨</span><input id="a" aria-label="First generator a" type="number" step="1" inputmode="numeric" value="1" aria-describedby="error"><span>,</span><input id="b" aria-label="Second generator b" type="number" step="1" inputmode="numeric" value="4" aria-describedby="error"><span>⟩</span></div>
+ <div id="error" role="alert" hidden></div>
+</div>
+<div id="walk"><div class="line"><span class="caps" id="profiletitle"></span><small>max h = 0</small></div><canvas id="profile" role="img"></canvas><p class="note" id="slope"></p></div>
+</aside></div>
+<section class="card"><div class="line"><h2>Endpoint values</h2><div class="math" style="font-size:18px"><i>A</i><sub>H,e</sub> = <i>h</i><sub>H</sub>(Q<sub>e</sub>)</div></div>
+<div class="line"><div id="details" aria-live="polite"></div><div id="pager" class="row"><button id="back" aria-label="Previous labels">←</button><span id="range"></span><button id="forward" aria-label="Next labels">→</button></div></div>
+<div id="values"></div>
+<p class="note">Select a label to inspect its ray. A descending ray has limiting height −∞.</p></section>
+<details class="card" id="detSection">
+<summary><span class="math">Discussion · The extended determinant</span><small>Choose three columns and examine a minor</small></summary>
+<div id="discussion">
+<p>Each hyperplane gives one row of endpoint heights. Choose three distinct labels to form the columns of <i>A</i><sub>B</sub>. This choice is independent of the hyperplane drawn above.</p>
+<div id="detControls">
+<div id="triple" role="group" aria-label="Three column labels"><span><i>B</i> = {</span>
+<input type="number" step="1" id="j0" value="0" inputmode="numeric" aria-label="First column" aria-describedby="status"><span>,</span>
+<input type="number" step="1" id="j1" value="3" inputmode="numeric" aria-label="Second column" aria-describedby="status"><span>,</span>
+<input type="number" step="1" id="j2" value="6" inputmode="numeric" aria-label="Third column" aria-describedby="status"><span>}</span></div>
+<div id="status" role="status"></div>
+<div id="detpick"><button id="basis">Example basis</button><button id="nonbasis">Example nonbasis</button></div>
+</div>
+<div id="detResult">
+<p>For each choice of three rows, add one entry in each row and column. Keep the largest sum only if it is finite and a single permutation attains it. The extended determinant is the largest retained sum over all choices of rows, or −∞ if none qualify.</p>
+<div id="dual"><div><div id="raw"></div><div id="scores"></div></div><div id="verdict" aria-live="polite"></div></div>
+<p class="note" id="detnote"></p>
+</div>
+</div></details>
+<footer>The circle has circumference 1. Horizontal lengths are schematic. The function is lifted above the graph for visibility. Arrows show infinite continuation, with orange arrows descending without bound. The h = 0 control adds a dashed reference surface. For k ↦ xk mod 1 the graph keeps all n rays distinct, including rays with the same attachment point. Multipliers x and n − x give equal basis weights. The last multiplier x = n gives the trivial valuation on bases.</footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.getElementById(s), all=s=>Array.from(document.querySelectorAll(s));
+// Residues and matching weights use integers. D = n² clears all denominators.
+const inf=-Infinity,mod=(x,d)=>((x%d)+d)%d, setName=h=>'{'+h.join(', ')+'}';
+function gcd(a,b){while(b)[a,b]=[b,a%b];return a}
+function fraction(x,y){
+ if(x===inf)return '−∞';
+ const h=gcd(Math.abs(x),y);
+ return (x<0?'−':'')+Math.abs(x)/h+(y===h?'':'/'+(y/h));
+}
+function fmt(x){return fraction(Math.round(x*D),D)}
+let repeated=false,flex=false;
+let n=15,k=5,d,D,E,pos,r,a=1,b=4,eSel=7,page=0,pageSize=15;
+const fr=e=>pos[e]*(n-pos[e]);
+function generate(u,v){
+ const L=[u,v,mod(-u-v,n)].sort((x,y)=>x-y),H=[...new Set(L)];
+ return {L,H}
+}
+// Heights are evaluated first on the integer grid, then on the drawn cycle.
+function row(u,v){
+ const {L,H}=generate(u,v),q=L.map(e=>pos[e]),ps=q.map(x=>x/n);
+ const slope=(q[0]+q[1]+q[2])/n-3;
+ const f=x=>ps.reduce((t,p)=>t+Math.max(0,x-p),slope*x);
+ const m=Array(n).fill(0);for(const e of L)m[e]++;
+ const h=pos.map(y=>q.reduce((t,x)=>t+Math.max(0,y-x),slope*y)*n);
+ const RA=h.map((z,e)=>m[e]?inf:z);
+ const B=RA.map((z,e)=>2*z+3*fr(e)),max=Math.max(...B);
+ const RX=B.map(z=>z-max);
+ return {L,H,m,ps,f,RA,RX,feet:h.map(z=>z/D),A:RA.map(z=>z/D),X:RX.map(z=>z/D)}
+}
+function delta(J){
+ const [x,y,z]=J;
+ if(new Set(J).size<3||(x+y+z)%n===0)return inf;
+ return [x+y+z,x-y,y-z,z-x].reduce((sum,t)=>sum+fr(mod(t,n)),0);
+}
+// The first index is the circle multiplier, even when its fraction reduces.
+function deltaIndex(){return k+', '+n}
+function valuation(){return 'Δ<sub>'+deltaIndex()+'</sub>'}
+function divisorTerms(labels,format){
+ const counts=new Map();
+ for(const label of labels)counts.set(label,(counts.get(label)||0)+1);
+ return [...counts.keys()].sort((u,v)=>u-v).map(label=>{
+  const m=counts.get(label);
+  return '<span class="term">'+(m>1?m:'')+'['+format(label)+']</span>';
+ }).join(' + ');
+}
+function update(){
+ D=n*n;d=n/gcd(n,k);E=Array.from({length:n},(_,e)=>e);pos=E.map(e=>k*e%n);
+ r=row(a,b);flex=r.H.length===1;hover=-1;$('tip').hidden=true;
+ $('order').textContent=n;document.title='Hyperplane functions on T'+n;
+ $('nDown').disabled=n===4;$('nUp').disabled=n===10000;$('k').max=n;
+ $('count').textContent=n+' rays';
+ const tick=fraction(k,n);
+ $('delta').innerHTML=valuation();
+ $('map').textContent='k ↦ '+(k===1?'':k)+'k mod 1';
+ $('fiber').textContent=d+(d===1?' point':' points')+' × '+(n/d)+(d===n?' ray':' rays');
+ $('relation').textContent='t = '+(k===n?'0':tick)+'  ·  '+(k===n?'All labels attach at O.':2*k===n?'Reflection fixes this marking.':'Same weights as x = '+(n-k)+' by reflection.');
+ $('counter').textContent='mod '+n;
+ $('closure').innerHTML='<span class="prefix"><i>H</i> = </span>'+setName(r.H);
+ $('divisor').innerHTML='<span class="prefix">div(<i>H</i>) = </span>'+divisorTerms(r.L,e=>'<i>Q</i><sub>'+e+'</sub>');
+ $('profiletitle').textContent='Around the cycle';
+ const cuts=[...new Set([0,...r.ps,1])].sort((x,y)=>x-y);
+ $('slope').textContent='Successive slopes  '+cuts.slice(1).map((x,i)=>Math.round((r.f(x)-r.f(cuts[i]))/(x-cuts[i]))).join(' → ');
+ $('csv').textContent=flex?'Export heights ↓':n<=300?'Export rows ↓':'Export this row ↓';
+ $('csv').title=flex?'Geometric heights for the displayed divisor':n<=300?'All hyperplanes, both A and X':'A and X for the displayed hyperplane';
+ pageSize=measureGrid();page=Math.floor(eSel/pageSize);paintValues();inspect(eSel);profile();refreshBasis();
+}
+function measureGrid(){
+ const width=$('values').clientWidth;
+ return Math.max(1,Math.floor((width-32)/(n>=1000?93:n>=100?78:n>=32?67:n>=10?(width<740?51:59):49)));
+}
+function paintValues(){
+ const key='<div class="keys"><b>e</b><span>A</span></div>';
+ const rowsPerPage=4,cap=pageSize*rowsPerPage;
+ const start=Math.floor(page/rowsPerPage)*cap,stop=Math.min(start+cap,n);
+ $('pager').hidden=n<=cap;$('back').disabled=start===0;$('forward').disabled=stop===n;
+ $('range').textContent=start+'–'+(stop-1)+' of '+n;
+ const cols=Math.min(pageSize,n);
+ $('values').style.gridTemplateColumns='25px repeat('+cols+', minmax(0,1fr))';
+ $('values').innerHTML=E.slice(start,stop).map((e,i)=>{
+  const values='<span>'+fmt(r.A[e])+'</span>';
+  const info='Label '+e+', A '+fmt(r.A[e]);
+  return (i%cols===0?key:'')+'<button data-e="'+e+'" class="'+(r.m[e]?'chip ':'')+(e===eSel?'active':'')+'" aria-label="'+info+'"><b>'+e+'</b>'+values+'</button>';
+ }).join('');
+ all('[data-e]').forEach(el=>el.onclick=()=>inspect(+el.dataset.e));
+}
+function inspect(e){
+ eSel=e;
+ if(!$('values').querySelector('[data-e="'+e+'"]')){page=Math.floor(e/pageSize);paintValues()}
+ all('[data-e]').forEach(el=>el.classList.toggle('active',Number(el.dataset.e)===e));
+ $('details').textContent='Ray '+e+' at '+fraction(pos[e],n)+'   ·   h(s) = '+fmt(r.feet[e])+(r.m[e]?' − '+(r.m[e]>1?r.m[e]:'')+'s':'')+'   ·   A = '+fmt(r.A[e]);
+ draw();
+}
+const perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+function minor(M){
+ const scores=perms.map(p=>M[0][p[0]]+M[1][p[1]]+M[2][p[2]]);
+ const best=Math.max(...scores);
+ return {scores,best,win:best!==inf&&scores.filter(x=>x===best).length===1?perms[scores.indexOf(best)]:null};
+}
+// Construct an attaining minor by successively contracting a maximizing label.
+// For A at full order, first shift nonzero columns by 1/n to normalize each row.
+// Such shifts leave the maximizing rows and permutations on fixed columns unchanged.
+function witness(J){
+ const [x,y,z]=J;
+ if((x+y+z)%n===0){
+  const outside=E.find(e=>!J.includes(e));
+  return J.map(e=>row(e,outside));
+ }
+ function pick(R){
+  let best=inf,choice;
+  for(const e of E){
+   let t=R.RA[e]+(d===n&&e!==0?n:0);
+   if(t>best){best=t;choice=e}
+  }
+  return choice;
+ }
+ const last=row(x,y),p=pick(last),second=row(x,p),q=pick(second);
+ return [row(p,q),second,last];
+}
+const tripleInputs=['j0','j1','j2'].map($);
+const exampleBasis=()=>n===15?[0,3,6]:[0,1,2];
+function useTriple(J){
+ tripleInputs.forEach((el,i)=>el.value=J[i]);
+ determinant();
+}
+let lastOrder;
+function refreshBasis(){
+ if(lastOrder!==n){
+  const old=tripleInputs.map(el=>el.valueAsNumber);
+  tripleInputs.forEach(el=>{el.min=0;el.max=n-1});
+  if(!lastOrder||old.some(e=>!Number.isInteger(e)||e<0||e>=n))useTriple(exampleBasis());
+  lastOrder=n;
+ }
+ if($('detSection').open)determinant();
+}
+function determinant(){
+ const J=tripleInputs.map(el=>el.valueAsNumber);
+ const range=J.every(e=>Number.isInteger(e)&&e>=0&&e<n);
+ const valid=range&&new Set(J).size===3;
+ $('detResult').hidden=!valid;
+ $('status').classList.toggle('bad',!valid);
+ tripleInputs.forEach((el,i)=>el.setAttribute('aria-invalid',!Number.isInteger(J[i])||J[i]<0||J[i]>=n||J.indexOf(J[i])!==J.lastIndexOf(J[i])));
+ if(!valid){
+  $('status').textContent=range?'Choose three distinct labels.':'Use integers from 0 to '+(n-1)+'.';
+  return;
+ }
+ const total=(J[0]+J[1]+J[2])%n,isBasis=total!==0;
+ $('status').textContent=(isBasis?'Basis':'Nonbasis')+' · sum ≡ '+total+' (mod '+n+')';
+ const W=witness(J),T=W.map(R=>J.map(e=>R.RA[e])),{win,best,scores}=minor(T);
+ const volume=win?best:inf;
+ $('raw').innerHTML='<table><thead><tr><th>H</th>'+J.map(e=>'<th>'+e+'</th>').join('')+'</tr></thead><tbody>'+T.map((u,i)=>'<tr><td><button data-pair="'+W[i].H.slice(0,2).join(',')+'">'+setName(W[i].H)+'</button></td>'+u.map((z,t)=>'<td class="'+(win&&win[i]===t?'win':'')+'">'+fraction(z,D)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+ $('scores').textContent='Six permutation sums   ·   '+scores.map(z=>fraction(z,D)).join(', ');
+ all('[data-pair]').forEach(el=>el.onclick=()=>{
+  const [u,v]=el.dataset.pair.split(',');$('a').value=u;$('b').value=v;applyInputs();$('panel').scrollIntoView({block:'start'});
+ });
+ const explanation=isBasis?'The green entries give the only maximizing permutation. This minor attains the extended determinant.':'Two permutations tie in this minor. The labels sum to zero modulo '+n+', so every three-row minor is singular.';
+ $('verdict').innerHTML='<div class="caps">'+(isBasis?'Attaining minor':'Dependent triple')+'</div><div class="math">Vol<sub>𝕋</sub>(A<sub>B</sub>) = '+fraction(volume,D)+'</div>'+explanation;
+ $('detnote').textContent='Select a hyperplane in the table to draw its function above. The three columns stay fixed.';
+}
+tripleInputs.forEach(el=>{el.oninput=determinant;el.onkeydown=e=>{if(e.key==='Enter'){determinant();el.select()}}});
+$('detSection').ontoggle=()=>{if($('detSection').open)determinant()};
+$('basis').onclick=()=>useTriple(exampleBasis());
+$('nonbasis').onclick=()=>useTriple([0,1,n-1]);
+const scene=$('scene'), pi=Math.PI,tau=2*pi, ink='#193448',teal='#00796d',orange='#c4481f', slate='#8296a7';
+const bound=(x,min,max)=>Math.min(max,Math.max(min,x));
+function setup(c){
+ const W=c.clientWidth,H=c.clientHeight,q=Math.min(devicePixelRatio||1,3);
+ if(c.width!==Math.round(W*q)||c.height!==Math.round(H*q)){c.width=Math.round(W*q);c.height=Math.round(H*q)}
+ const g=c.getContext('2d');g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,W,H);g.lineCap='round';g.lineJoin='round';g.textBaseline='middle';g.textAlign='center';
+ return [W,H,g];
+}
+function path(g,ps,col,w=1,fill=false){
+ g.beginPath();for(const [x,y] of ps)g.lineTo(x,y);
+ if(fill){g.fillStyle=col;g.fill()}else{g.strokeStyle=col;g.lineWidth=w;g.stroke()}
+}
+function dot(g,p,rad,col){
+ g.beginPath();g.arc(p[0],p[1],rad,0,tau);g.fillStyle=col;g.fill();
+}
+function profile(){
+ const c=$('profile'),[W,H,g]=setup(c);if(!W||!r)return;
+ const f=r.f;
+ const xs=[...new Set([0,...r.ps,1])].sort((a,b)=>a-b);
+ const min=Math.min(...xs.map(f)),pad=n>99?40:26,xy=x=>[pad+(W-2*pad)*x,16-(H-41)*f(x)/Math.max(.05,-min)];
+ g.font='12px system-ui';g.setLineDash([3,4]);
+ for(let x of xs){let [u,y]=xy(x);path(g,[[u,16],[u,H-19]],'#b7c8cc')}
+ path(g,[[pad,16],[W-pad,16]],'#b7c8cc');g.setLineDash([]);
+ path(g,[[pad,16],...xs.map(xy),[W-pad,16]],'#dbefeb',1,true);path(g,xs.map(xy),teal,2.4);
+ let last=-Infinity;
+ for(let x of xs){
+  let p=xy(x);dot(g,p,3,teal);g.fillStyle=ink;
+  if(x===1||!x||(p[0]-last>pad*1.6&&p[0]<W-pad*2.6)){g.fillText(fmt(x),p[0],H-8);last=p[0]}
+ }
+ const x=xs.find(x=>f(x)===min);
+ g.font='600 12px system-ui';g.lineWidth=3;g.strokeStyle='white';g.strokeText(fmt(min),xy(x)[0],xy(x)[1]-10);
+ g.fillStyle=teal;g.fillText(fmt(min),xy(x)[0],xy(x)[1]-10);
+ c.setAttribute('aria-label',xs.map(x=>(fmt(x))+' at height '+fmt(f(x))).join(', '));
+}
+let zeroGuide=false;
+let yaw=.48,pitch=.49,zoom=1,mx=0,my=0,labels=true,hits=[],hover=-1;
+function view(y=.48,p=.49){yaw=y;pitch=p;zoom=1;mx=my=0;draw()}
+function draw(){
+ const [W,H,g]=setup(scene);if(!W||!r)return;
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ const up=2.94,unit=2.15,segment=.31;
+ const scale=zoom*Math.max(8,Math.min((W-70)/7.95,(H-53)/(7.5*Math.abs(sp)+up*cp+.16)));
+ const proj=([x,y,z])=>[W/2+mx+scale*(x*cy-y*sy),H/2+my-scale*((x*sy+y*cy)*sp+(z-up/2)*cp)];
+ const point=(o,R,a)=>[o[0]+R*Math.cos(a),o[1]+R*Math.sin(a)];
+ const ctr=[0,0],circle=x=>point(ctr,1.43,pi/2+tau*x);
+ const base=p=>proj([...p,0]),lift=(p,z)=>proj([...p,up+z*unit]);
+ const legs=[],nodes=[],ground=[],high=[];
+ // The fan around each attachment separates labels in the same fiber.
+ const m=n/d;
+ for(const e of E){
+  const a=pi/2+tau*pos[e]/n,j=Math.floor(e/d);
+  const foot=circle(pos[e]/n);
+  const fan=(j-(m-1)/2)/m;
+  const end=d===1?point(foot,2.3,a+fan*pi*.94):point(ctr,3.76,a+fan*Math.min(tau/d,2.26));
+  legs.push({e,foot,end,b:base(foot),c:base(end),p:lift(foot,r.feet[e]),q:lift(end,r.feet[e]-r.m[e]*segment)});
+ }
+ const steps=Math.ceil(240/d)*d;
+ for(let i=0;i<=steps;i++){
+  const x=i/steps;ground.push(base(circle(x)));high.push(lift(circle(x),r.f(x)));
+ }
+ for(let j=0;j<d;j++)nodes.push([circle(j/d),j===0?'O':d===3?(j===1?'P':'Q'):fmt(j/d),r.f(j/d)]);
+ for(let i=-9;i<=9;i++)for(let j=-9;j<=9;j++)if(i*i+j*j<88)dot(g,base([i*.44,j*.44]),.95,'#a6b8c34d');
+ // Each wall is a vertical projection from the height graph to its domain.
+ const vertical=(p,q,col='#92acb88c')=>{g.setLineDash([3,4]);path(g,[p,q],col);g.setLineDash([])};
+ const arrow=(p,q,col,w)=>{
+  path(g,[p,q],col,w);let a=Math.atan2(q[1]-p[1],q[0]-p[0]);
+  path(g,[point(q,7,a+2.66),q,point(q,7,a-2.66)],col,Math.max(1.2,w*.75));
+ };
+ for(const a of legs){
+  const active=a.e===eSel||a.e===hover;
+  if(active||r.m[a.e])path(g,[a.b,a.c,a.q,a.p],r.m[a.e]?'#e2642817':'#00796d16',1,true);
+  if(active||r.m[a.e])vertical(a.c,a.q,r.m[a.e]?'#bb552d88':'#00796d7a');
+  arrow(a.b,a.c,active?'#405a71':n>70?'#9babb76a':'#9babb7',active?2.2:n>70?.75:1.3);
+ }
+ for(let i=0;i<steps;i++)path(g,[ground[i],ground[i+1],high[i+1],high[i]],'#00796d1a',1,true);
+ if(zeroGuide){
+   g.setLineDash([4,4]);
+   const ref=p=>lift(p,0);
+   path(g,Array.from({length:241},(_,i)=>ref(circle(i/240))),'#665484',1.5);
+   for(let a of legs){
+    path(g,[ref(a.foot),ref(a.end)],'#8675a1b5',1);
+    path(g,[a.q,ref(a.end)],'#8675a198',1);
+   }
+   g.setLineDash([]);
+ }
+ path(g,ground,'#70879a',2.7);
+ for(let i=0;i<steps;i+=Math.ceil(steps/24))path(g,[ground[i],high[i]],'#00796d1f');
+ for(const [p,name,z] of nodes){
+  if(d<75)vertical(base(p),lift(p,z),'#466a7c9e');dot(g,base(p),4,'#fff');dot(g,base(p),3,ink);
+ }
+ hits=[];
+ for(let a of legs.slice().sort((a,b)=>r.m[a.e]-r.m[b.e])){
+  let active=a.e===eSel||a.e===hover, col=r.m[a.e]?orange:n>70&&!active?'#00796d62':teal;
+  if(active){path(g,[a.p,a.q],'white',6);path(g,[a.p,a.q],col,3.7)}
+  arrow(a.p,a.q,col,active?3.7:r.m[a.e]?2.9:n>70?.8:1.85);
+  hits.push([a.e,a.q],[a.e,a.c]);
+ }
+ path(g,high,'#ffffffc9',5);path(g,high,teal,3.2);
+ for(const [p,name,z] of nodes){dot(g,lift(p,z),4.6,'white');dot(g,lift(p,z),3.5,teal)}
+ // Text stays upright during orbit. Offset labels near a projected crossing.
+ const occupied=[];
+ function tag(p,t,col,bg,sz=12,kind=false){
+  g.font=(kind?'italic 600 ':'600 ')+sz+'px '+(kind?'Georgia':'system-ui');
+  const ww=Math.max(21,Math.ceil(g.measureText(t).width)+9),hh=sz+8;
+  let [x,y]=p,place=false;
+  if(x< -12||x>W+12||y< -12||y>H+12)return;
+  for(let [dx,dy] of [[0,0],[0,22],[0,-22],[23,0],[-23,0],[22,22],[-22,-22],[0,44],[0,-44]]){
+   let u=bound(p[0]+dx,ww/2+1,W-ww/2-1),v=bound(p[1]+dy,hh/2+1,H-hh/2-1);
+   if(!occupied.some(([a,b,w,h])=>Math.abs(u-a)<(ww+w)/2+2&&Math.abs(v-b)<(hh+h)/2+1)){
+    x=u;y=v;place=true;break
+   }
+  }
+  if(!place)return;
+  if(Math.hypot(x-p[0],y-p[1])>10)path(g,[p,[x,y]],'#70879a99');
+  occupied.push([x,y,ww,hh]);g.fillStyle=bg;g.beginPath();g.roundRect(x-ww/2,y-hh/2,ww,hh,6);g.fill();
+  g.fillStyle=col;g.fillText(t,x,y+.2);return [x,y];
+ }
+ if(labels){
+  const priority=a=>a.e===hover?3:r.m[a.e]?2:a.e===eSel?1:0;
+  const stride=Math.max(1,Math.ceil(n/(W<520?19:36)/Math.min(zoom,2)));
+  for(let a of legs.slice().sort((a,b)=>priority(b)-priority(a))){
+   if(a.e%stride&&!priority(a))continue;
+   const active=a.e===eSel||a.e===hover;
+   const t=Math.atan2(a.q[1]-a.p[1],a.q[0]-a.p[0]);
+   const pos=tag(point(a.q,16,t),String(a.e),active||r.m[a.e]?'white':ink,r.m[a.e]?orange:active?teal:'#e3eeef',W<450?11:12);
+   if(pos)hits.push([a.e,pos]);
+  }
+  if(d<=5)for(let [p,name,z] of nodes){
+   const b=base(p);tag([b[0]+12,b[1]+10],name,ink,'#ffffffec',14,true);
+  }
+ }
+}
+function nearest(p){
+ let sel=-1,dist=19;
+ for(let [e,q] of hits){let l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l<dist){dist=l;sel=e}}
+ return sel;
+}
+const local=e=>{let box=scene.getBoundingClientRect();return [e.clientX-box.left,e.clientY-box.top]};
+const pts=new Map();let click=null;
+function magnify(f){zoom=bound(zoom*f,.35,12);draw()}
+function orbit(x,y){yaw+=x;pitch=bound(pitch+y,-pi/2,pi/2);draw()}
+function unhover(){$('tip').hidden=true;if(hover!==-1){hover=-1;draw()}}
+scene.onpointerdown=e=>{
+ unhover();scene.setPointerCapture(e.pointerId);pts.set(e.pointerId,local(e));click=pts.size===1?local(e):null;
+};
+scene.onpointermove=e=>{
+ const p=local(e),prev=pts.get(e.pointerId);
+ if(!prev){
+  const n=nearest(p);if(n<0){unhover();return}
+  if(hover!==n){hover=n;draw()}
+  const tip=$('tip');tip.hidden=false;tip.textContent='Ray '+n+' at '+fmt(pos[n]/E.length)+'  ·  slope '+fmt(-r.m[n])+'  ·  A = '+fmt(r.A[n]);
+  tip.style.left=bound(p[0]+10,0,scene.clientWidth-tip.offsetWidth)+'px';tip.style.top=Math.max(0,p[1]-42)+'px';return;
+ }
+ let dx=p[0]-prev[0],dy=p[1]-prev[1];pts.set(e.pointerId,p);
+ if(click&&Math.hypot(p[0]-click[0],p[1]-click[1])>4)click=null;
+ if(pts.size>1){
+  const b=Array.from(pts.entries()).find(a=>a[0]!==e.pointerId)[1];
+  const dist=t=>Math.max(1,Math.hypot(t[0]-b[0],t[1]-b[1]));
+  mx+=dx/2;my+=dy/2;magnify(dist(p)/dist(prev));
+ }else if(e.shiftKey||e.buttons===2){mx+=dx;my+=dy;draw()}
+ else orbit(-dx*.009,dy*.008);
+};
+scene.onpointerup=e=>{if(click){const id=nearest(local(e));if(id>=0)inspect(id)}pts.delete(e.pointerId);click=null};
+scene.onpointercancel=scene.onlostpointercapture=e=>pts.delete(e.pointerId);
+scene.onpointerleave=unhover;scene.oncontextmenu=e=>e.preventDefault();
+scene.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-bound(e.deltaY,-200,200)*.0015))},{passive:false});
+scene.onkeydown=e=>{
+ const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(dir){if(e.shiftKey){mx+=dir[0]*14;my+=dir[1]*14;draw()}else orbit(-dir[0]*.11,dir[1]*.1)}
+ else if(e.key==='Home')view();else if(e.key==='+'||e.key==='=')magnify(1.15);else if(e.key==='-')magnify(1/1.15);else return;
+ e.preventDefault();
+};
+$('home').onclick=()=>view();$('topview').onclick=()=>view(0,pi/2);$('side').onclick=()=>view(.15,.05);
+$('plus').onclick=()=>magnify(1.2);$('minus').onclick=()=>magnify(1/1.2);
+$('level').onclick=()=>{$('level').setAttribute('aria-pressed',zeroGuide=!zeroGuide);draw()};
+$('labels').onclick=()=>{$('labels').setAttribute('aria-pressed',labels=!labels);draw()};
+if(!document.fullscreenEnabled)$('expand').hidden=true;
+$('expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('viewer').requestFullscreen();
+function applyInputs(source=''){
+ const ids=['n','k','a','b'];
+ for(let id of ids)$(id).removeAttribute('aria-invalid');
+ const error=(ids,t)=>{
+  for(let id of ids)$(id).setAttribute('aria-invalid','true');
+  $('error').hidden=false;$('error').textContent=t+' The last valid graph remains visible.';
+ };
+ const N=$('n').valueAsNumber;
+ if(!Number.isSafeInteger(N)||N<4||N>10000)return error(['n'],'Enter an integer n from 4 to 10,000.');
+ let K=$('k').valueAsNumber;
+ if(source==='n'&&N!==n&&K>N){K=1;$('k').value=K}
+ if(!Number.isSafeInteger(K)||K<1||K>N)return error(['k'],'Enter a multiplier from 1 to '+N+'.');
+ let A=$('a').valueAsNumber,B=$('b').valueAsNumber;
+ if(!Number.isSafeInteger(A)||!Number.isSafeInteger(B))return error(['a','b'],'Enter two integer labels.');
+ A=mod(A,N);B=mod(B,N);
+ // Resolve the pair before computing the basis, while preserving the typed inputs.
+ repeated=A===B;
+ if(repeated)B=mod(-2*A,N);
+
+ $('error').hidden=true;
+ if(N!==n){eSel=mod(eSel,N)}
+ n=N;k=K;a=A;b=B;update();
+}
+for(let id of ['n','k','a','b']){
+ const el=$(id);
+ el.oninput=()=>applyInputs(id);
+ el.onkeydown=e=>{
+  if(e.key==='Enter'){applyInputs(id);el.select()}
+  if(e.key==='Escape'){for(const [id,v] of Object.entries({n,k,a,b:repeated?a:b}))$(id).value=v;applyInputs()}
+ };
+}
+function moveK(dir){
+ const N=+$('n').value;
+ if(N<4||N>10000||!Number.isInteger(N))return applyInputs();
+ $('k').value=1+mod((Number.isInteger($('k').valueAsNumber)?+$('k').value:k)-1+dir,N);
+ applyInputs('k');
+}
+function moveN(dir){
+ const N=$('n').valueAsNumber;
+ $('n').value=bound((Number.isInteger(N)?N:n)+dir,4,10000);
+ applyInputs('n');
+}
+$('prev').onclick=()=>moveK(-1);$('next').onclick=()=>moveK(1);
+$('nDown').onclick=()=>moveN(-1);$('nUp').onclick=()=>moveN(1);
+$('back').onclick=()=>{page-=4;paintValues()};$('forward').onclick=()=>{page+=4;paintValues()};
+
+function save(url,name){const link=document.createElement('a');link.href=url;link.download=name;link.click()}
+$('csv').onclick=()=>{
+ const data=['matrix,H,'+E.join(',')];
+ function append(R){
+  for(const key of ['A','X'])data.push(key+',"'+setName(R.H)+'",'+R[key].map(x=>fmt(x).replace('−','-').replace('∞','Infinity')).join(','));
+ }
+ if(flex)data.push('A,"'+setName(r.H)+'",'+r.A.map(x=>fmt(x).replace('−','-').replace('∞','Infinity')).join(','));
+ else if(n<=300){
+  for(let u=0;u<n;u++)for(let v=u+1;v<n;v++){
+   const w=mod(-u-v,n);
+   if(w===u||w>=v)append(row(u,v));
+  }
+ }else append(r);
+ const url=URL.createObjectURL(new Blob([data.join('\n')],{type:'text/csv'}));
+ save(url,'T'+n+'-x'+k+(flex?'-3Q'+a:n>300?'-H-'+r.H.join('-'):'')+'.csv');setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('png').onclick=()=>{
+ const c=document.createElement('canvas'),g=c.getContext('2d');
+ const ratio=scene.width/scene.clientWidth;
+ c.width=scene.width;c.height=scene.height+Math.round(84*ratio);
+ g.fillStyle='#f9fbfa';g.fillRect(0,0,c.width,c.height);g.drawImage(scene,0,Math.round(78*ratio));
+ g.scale(ratio,ratio);
+ const width=scene.clientWidth-36;
+ g.fillStyle=ink;g.font='21px Georgia';const left='T'+n+'    ·    Δ';
+ g.fillText(left,18,29);
+ g.font='15px Georgia';g.fillText(deltaIndex(),18+measureLeft(),34);
+ function measureLeft(){g.save();g.font='21px Georgia';const w=g.measureText(left).width;g.restore();return w}
+ g.font='17px Georgia';g.fillText($('closure').textContent+'    ·    '+$('divisor').textContent,18,60,width);
+ save(c.toDataURL(),'T'+n+'-x'+k+(flex?'-3Q'+a:'-H-'+r.H.join('-'))+'.png');
+};
+// Optional initial view for an iframe, e.g. ?n=11&x=2&a=1&b=4. Legacy links using k also work.
+const params=new URLSearchParams(location.search);
+if(params.has('n')&&!params.has('k'))$('k').value=1;
+for(let name of ['n','k','a','b'])if(params.has(name))$(name).value=params.get(name);
+if(params.has('x'))$('k').value=params.get('x');
+applyInputs();
+if(!r)update();
+if(params.has('B')){
+ const J=params.get('B').split(',').map(Number);
+ if(J.length===3){useTriple(J);$('detSection').open=true}
+}
+new ResizeObserver(()=>requestAnimationFrame(()=>{
+ const w=measureGrid();
+ if(w!==pageSize){pageSize=w;page=Math.floor(eSel/pageSize);paintValues()}
+})).observe($('values'));
+new ResizeObserver(()=>{draw();profile()}).observe($('space'));
+new ResizeObserver(profile).observe($('profile'));
+</script>
+</body>
+</html>
