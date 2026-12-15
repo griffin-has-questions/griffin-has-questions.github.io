@@ -68,7 +68,9 @@ input[aria-invalid=true]{border-color:var(--fire);background:#fff5ee}
 #divisor{flex:0 1 auto;min-width:0;border-left:1px solid #ccdada;padding-left:clamp(12px,2vw,32px);color:var(--teal)}
 #summary .term,#summary .prefix{white-space:nowrap}
 #summary sub{font-size:.72em}
-#walk{padding-top:12px;border-top:1px solid var(--rule)}
+#walk{min-width:0;padding-top:12px;border-top:1px solid var(--rule)}
+/* Keep the displayed size independent of the high-DPI canvas bitmap. */
+#profile{display:block;width:100%;max-width:100%;height:120px;min-width:0}
 #pair span{white-space:nowrap}
 #delta{white-space:nowrap}#relation sub{font-size:.85em}
 section.card{margin-top:14px;padding:15px 19px}
@@ -633,8 +635,16 @@ new ResizeObserver(()=>requestAnimationFrame(()=>{
  const w=measureGrid();
  if(w!==pageSize){pageSize=w;page=Math.floor(eSel/pageSize);paintValues()}
 })).observe($('values'));
-new ResizeObserver(()=>{draw();profile()}).observe($('space'));
-new ResizeObserver(profile).observe($('profile'));
+new ResizeObserver(draw).observe($('space'));
+new ResizeObserver(profile).observe($('walk'));
+// When moving between monitors the CSS sizes may stay the same.
+function watchResolution(){
+ const resolution=matchMedia('(resolution: '+window.devicePixelRatio+'dppx)');
+ resolution.addEventListener('change',()=>{
+  draw();profile();watchResolution();
+ },{once:true});
+}
+watchResolution();
 </script>
 </body>
 </html>
